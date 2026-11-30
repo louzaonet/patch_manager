@@ -71,7 +71,7 @@ def test_without_re2_only_simple_patterns_load(monkeypatch, pattern, ok):
 
 def _ubuntu_report_task() -> dict:
     plays = yaml.safe_load((ROOT / "playbooks/check_updates.yml").read_text())
-    ubuntu = next(p for p in plays if p.get("hosts") == "ubuntu_servers")
+    ubuntu = next(p for p in plays if p.get("hosts", "").startswith("ubuntu_servers"))
     tasks = {t["name"]: t for t in ubuntu["tasks"]}
     sim = tasks["List the security updates (simulated, -security preferred)"]
     assert sim["failed_when"] is False

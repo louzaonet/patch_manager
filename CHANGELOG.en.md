@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.4.3 (2026-11-30)
+
+### New
+
+- Hosts that are usually off: with `patch_may_be_offline: true` in the inventory, Check Updates, Apply Patches, Reboot If Needed and Package Query first test whether the host answers (`playbooks/offline_probe.yml`, 10 s, `patch_offline_probe_timeout`). If it doesn't, they leave it out and the Semaphore task stays green. In the log, the probe of an off host shows as `FAILED ... ignoring`: that is the expected answer.
+- Check Updates keeps the report from the last time the host was on and adds `offline: true` and `offline_at`. The next check with the host on writes the full report without those fields.
+- The AI, the email and the dashboard show it as off at the last check, with the age of its data. It no longer counts as a missed check or a stale report, as long as the last attempt is younger than `REPORT_MAX_AGE_HOURS`. If the host has not been checkable for longer, it shows as stale again.
+- Package Query writes no result for an off host, so the service reports it as not answering, not as "not installed".
+- Hosts without the variable are not probed: if one doesn't answer, the task fails as before.
+
 ## 1.4.2 (2026-11-28)
 
 What was left from the 1.4.1 review, plus two things seen while deploying it: an OVAL step that took 10 minutes and answers about a host that said it was not in the inventory.

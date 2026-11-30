@@ -150,6 +150,9 @@ class ReportReader:
                 host.security_updates = _str_list(report.get("security_packages"))
                 host.cve_ids = _cve_list(report.get("cves"))
                 host.reboot_required = bool(report.get("reboot_required", False))
+                if report.get("offline") is True:
+                    host.offline = True
+                    host.offline_age_hours = _age_hours(now, _parse_time(report.get("offline_at")))
                 self._read_cve_data(host, report)
 
             run_path = self._host_file("patch-runs", host.hostname)

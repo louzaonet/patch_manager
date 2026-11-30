@@ -45,9 +45,12 @@
           {{ in_time and (day in (maintenance_window_days | map('int') | list)) }}
       when: maintenance_window_enabled | bool
 
+- name: Leave out hosts that may be off and are
+  ansible.builtin.import_playbook: offline_probe.yml
+
 # ─── Ubuntu ─────────────────────────────────────────────────────────────────
 - name: "Apply patches: Ubuntu"
-  hosts: ubuntu_servers
+  hosts: ubuntu_servers:&patch_online
   become: true
   gather_facts: true
   serial: "{{ patch_serial | default('100%') }}"
@@ -231,7 +234,7 @@
 
 # ─── Rocky Linux ────────────────────────────────────────────────────────────
 - name: "Apply patches: Rocky Linux"
-  hosts: rocky_servers
+  hosts: rocky_servers:&patch_online
   become: true
   gather_facts: true
   serial: "{{ patch_serial | default('100%') }}"
@@ -336,7 +339,7 @@
 
 # ─── macOS ──────────────────────────────────────────────────────────────────
 - name: "Apply patches: macOS"
-  hosts: macos_servers
+  hosts: macos_servers:&patch_online
   become: true
   gather_facts: true
   serial: 1  # softwareupdate is slow and downloads are large
@@ -433,7 +436,7 @@
 
 # ─── Windows ────────────────────────────────────────────────────────────────
 - name: "Apply patches: Windows"
-  hosts: windows_servers
+  hosts: windows_servers:&patch_online
   gather_facts: true
   serial: "{{ patch_serial | default('100%') }}"
   vars:

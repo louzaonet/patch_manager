@@ -8,8 +8,11 @@
 # one of them on purpose: --limit <host> -e patch_reboot_blocked=false
 # =============================================================================
 
+- name: Leave out hosts that may be off and are
+  ansible.builtin.import_playbook: offline_probe.yml
+
 - name: "Conditional reboot: Ubuntu"
-  hosts: ubuntu_servers
+  hosts: ubuntu_servers:&patch_online
   become: true
   gather_facts: false
   serial: "{{ patch_serial | default('100%') }}"
@@ -28,7 +31,7 @@
         - not (patch_reboot_blocked | default(false) | bool)
 
 - name: "Conditional reboot: Rocky Linux"
-  hosts: rocky_servers
+  hosts: rocky_servers:&patch_online
   become: true
   gather_facts: false
   serial: "{{ patch_serial | default('100%') }}"
@@ -52,7 +55,7 @@
         - not (patch_reboot_blocked | default(false) | bool)
 
 - name: "Conditional reboot: Windows"
-  hosts: windows_servers
+  hosts: windows_servers:&patch_online
   gather_facts: true  # provides ansible_facts['reboot_pending']
   serial: "{{ patch_serial | default('100%') }}"
   tasks:

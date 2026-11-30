@@ -44,7 +44,10 @@ class RiskScorer:
         """Return a copy of `host` with risk_score and risk_factors set."""
         factors: list[str] = []
 
-        if host.data_stale:
+        if host.offline_expected:
+            factors.append(f"Off at the last check; update data is {host.report_age_hours}h old "
+                           "(from the last time it was on)")
+        elif host.data_stale:
             if host.report_found and host.report_age_hours is None:
                 factors.append("Update report has no valid date (missing or in the future); "
                                "run Check Updates")

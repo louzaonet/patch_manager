@@ -59,9 +59,14 @@
       delegate_to: localhost
       vars: *controller_vars
 
+# An off host with patch_may_be_offline gets no result file: the service
+# reports it as not answering, not as "not installed".
+- name: Leave out hosts that may be off and are
+  ansible.builtin.import_playbook: offline_probe.yml
+
 # dpkg-query exits 1 when no package matches; that is an answer, not an error.
 - name: "Query packages: Ubuntu"
-  hosts: ubuntu_servers
+  hosts: ubuntu_servers:&patch_online
   gather_facts: false
   check_mode: false
   tasks:
@@ -73,7 +78,7 @@
       failed_when: package_lines.rc not in [0, 1]
 
 - name: "Query packages: Rocky Linux"
-  hosts: rocky_servers
+  hosts: rocky_servers:&patch_online
   gather_facts: false
   check_mode: false
   tasks:
@@ -84,7 +89,7 @@
       changed_when: false
 
 - name: "Write the query results"
-  hosts: ubuntu_servers:rocky_servers
+  hosts: ubuntu_servers:rocky_servers:&patch_online
   gather_facts: false
   check_mode: false
   tasks:

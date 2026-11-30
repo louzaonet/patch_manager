@@ -1,0 +1,41 @@
+---
+# =============================================================================
+# offline_probe.yml: leave out the hosts that may be off and are
+# =============================================================================
+# Imported at the start of check_updates.yml, apply_patches.yml,
+# reboot_if_needed.yml and package_query.yml. A host with
+#
+#   patch_may_be_offline: true
+#
+# in the inventory (a workstation that is usually off) gets a short connection
+# test. If it doesn't answer it goes to the group patch_offline and the plays
+# that connect to the hosts (hosts: <group>:&patch_online) skip it, so the run
+# stays green. Check Updates marks its report as offline and keeps the data of
+# the last time it was on. Hosts without the variable are not probed: if one
+# of them is down, the run fails as before.
+#
+# The probe of an off host shows as "FAILED ... ignoring" in the log: that is
+# the expected answer, not an error.
+#
+# Optional: patch_offline_probe_timeout (seconds, default 10).
+# =============================================================================
+
+- name: "Leave out hosts that may be off and are"
+  hosts: all
+  gather_facts: false
+  check_mode: false
+  tags: [always]
+  tasks:
+    - name: Probe the hosts that may be off (a failure only means it is off)
+      ansible.builtin.wait_for_connection:
+        timeout: "{{ patch_offline_probe_timeout | default(10) | int }}"
+        connect_timeout: 5
+        sleep: 2
+      register: offline_probe
+      ignore_errors: true
+      when: patch_may_be_offline | default(false) | bool
+
+    - name: Sort the hosts into patch_online and patch_offline
+      ansible.builtin.group_by:
+        key: "{{ 'patch_offline' if offline_probe is failed else 'patch_online' }}"
+      changed_when: false

@@ -46,6 +46,8 @@ _BULLET = re.compile(r"^\s*(?:[-*]|\d+\.)\s+(.*)$")
 def _notes(r: dict[str, Any], sep: str) -> list[str]:
     """The Notes column of a host row."""
     out = []
+    if r.get("offline"):
+        out.append("off at the last check (data from the last time it was on)")
     if r["kev"]:
         out.append("KEV: " + sep.join(r["kev"]))
     if r.get("kev_pro_only"):
@@ -156,13 +158,15 @@ def _age(hours: float | None) -> str:
 
 
 def missed_latest_check(rows: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], float | None]:
-    """Hosts without a report from the latest Check Updates run, and the newest report age."""
-    ages = [r["report_age_hours"] for r in rows if r["report_age_hours"] is not None]
+    """Hosts without a report from the latest Check Updates run, and the newest report age.
+    A host that may be off and was (offline_probe.yml) did not miss it."""
+    ages = [r["report_age_hours"] for r in rows if r["report_age_hours"] is not None and not r.get("offline")]
     newest = min(ages) if ages else None
     missed = [
         r for r in rows
-        if r["report_age_hours"] is None
-        or (newest is not None and r["report_age_hours"] > newest + MISSED_CHECK_MARGIN_HOURS)
+        if not r.get("offline") and (
+            r["report_age_hours"] is None
+            or (newest is not None and r["report_age_hours"] > newest + MISSED_CHECK_MARGIN_HOURS))
     ]
     return missed, newest
 

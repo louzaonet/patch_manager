@@ -1,5 +1,15 @@
 # Registro de cambios
 
+## 1.4.3 (2026-11-30)
+
+### Nuevo
+
+- Hosts que suelen estar apagados: con `patch_may_be_offline: true` en el inventario, Check Updates, Apply Patches, Reboot If Needed y Package Query prueban antes si el host responde (`playbooks/offline_probe.yml`, 10 s, `patch_offline_probe_timeout`). Si no responde, lo dejan fuera y la tarea de Semaphore sigue en verde. En el log, la prueba de un host apagado sale como `FAILED ... ignoring`: es la respuesta esperada.
+- Check Updates conserva el informe de la última vez que el host estuvo encendido y le añade `offline: true` y `offline_at`. El siguiente check con el host encendido escribe el informe completo sin esos campos.
+- La IA, el correo y el panel lo muestran como apagado en el último check ("off at the last check", con la antigüedad de los datos). Ya no cuenta como check fallido ni como informe caducado, mientras el último intento tenga menos de `REPORT_MAX_AGE_HOURS`. Si el host lleva más tiempo sin poder comprobarse, vuelve a salir como caducado.
+- Package Query no escribe resultado para un host apagado, así que el servicio lo da como "no respondió", no como "no instalado".
+- Los hosts sin la variable no se prueban: si uno no responde, la tarea falla como antes.
+
 ## 1.4.2 (2026-11-28)
 
 Lo que quedaba de la revisión de la 1.4.1, más dos cosas vistas al desplegarla: el paso OVAL que tardó 10 minutos y respuestas sobre un host que decían que no estaba en el inventario.

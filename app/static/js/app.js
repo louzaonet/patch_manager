@@ -354,8 +354,9 @@ function buildRiskCard(host, cls) {
     add(line, 'risk-score', String(host.risk_score), 'span');
     add(line, `risk-label risk-label--${cls}`, cls, 'span');
     add(card, 'risk-meta', host.report_age_hours == null
-        ? 'no report'
-        : `${host.security_updates} sec / ${host.updates} total` + (host.kev && host.kev.length ? ' · KEV' : ''));
+        ? (host.offline ? 'off' : 'no report')
+        : `${host.security_updates} sec / ${host.updates} total` + (host.kev && host.kev.length ? ' · KEV' : '')
+          + (host.offline ? ' · off' : ''));
     card.addEventListener('click', () => toggleRiskDetail(card, host, cls));
     return card;
 }
@@ -404,6 +405,7 @@ function toggleRiskDetail(card, host, cls) {
     if (noFix.length) parts.push(`no fix: ${noFix.join(', ')}`);
     if (host.release_upgrade) parts.push(`Ubuntu ${host.release_upgrade} available`);
     if (host.reboot_required) parts.push('reboot pending');
+    if (host.offline) parts.push('off at the last check');
     if (host.report_age_hours != null) parts.push(`report ${formatAge(host.report_age_hours)} old`);
     const factors = (host.risk_factors || []).join('; ');
     riskDetail.append(name, document.createTextNode(` · ${parts.join(' · ')}`));

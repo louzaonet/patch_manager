@@ -376,6 +376,7 @@ def risk_rows(hosts: list[HostInfo], limit: int = 200) -> list[dict[str, Any]]:
             "release_upgrade": h.release_upgrade_to or None,
             "reboot_required": h.reboot_required,
             "report_age_hours": h.report_age_hours,
+            "offline": h.offline_expected,
         }
         for h in sorted(hosts, key=lambda x: x.risk_score, reverse=True)[:limit]
     ]
@@ -447,6 +448,7 @@ def _host_summary(hosts: list[HostInfo]) -> list[dict[str, Any]]:
                 } if h.os_group == "ubuntu_servers" else {}),
             "reboot_pending": h.reboot_required,
             "report_age_h": h.report_age_hours,
+            **({"off_at_last_check": True} if h.offline_expected else {}),
             "factors": h.risk_factors[:4],
         }
         for h in hosts[:MAX_HOSTS_IN_PROMPT]
@@ -472,6 +474,7 @@ def host_cards(hosts: list[HostInfo]) -> list[dict[str, Any]]:
             **({"release_check": h.release_check_note} if h.release_check_note else {}),
             **({"security_check": h.security_check_note} if h.security_check_note else {}),
             "reboot_pending": h.reboot_required,
+            **({"off_at_last_check": True} if h.offline_expected else {}),
             **({"last_patch": f"{h.last_patch_status} {h.last_patch_at}".strip()}
                if h.last_patch_status else {}),
             "report_age_h": h.report_age_hours,

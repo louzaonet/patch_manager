@@ -17,11 +17,17 @@
 # Every play sets check_mode: false. This playbook only reads the hosts, and
 # under --check (Semaphore's "Dry Run" box) the listing commands would be
 # skipped and the reports could not be built.
+#
+# Hosts with patch_may_be_offline: true are only checked when they are on
+# (offline_probe.yml); the report of one that is off is marked offline.
 # =============================================================================
+
+- name: Leave out hosts that may be off and are
+  ansible.builtin.import_playbook: offline_probe.yml
 
 # ─── Ubuntu ─────────────────────────────────────────────────────────────────
 - name: "Check pending updates: Ubuntu"
-  hosts: ubuntu_servers
+  hosts: ubuntu_servers:&patch_online
   become: true
   gather_facts: true
   check_mode: false
@@ -148,7 +154,7 @@
 
 # ─── Rocky Linux ────────────────────────────────────────────────────────────
 - name: "Check pending updates: Rocky Linux"
-  hosts: rocky_servers
+  hosts: rocky_servers:&patch_online
   become: true
   gather_facts: true
   check_mode: false
@@ -231,7 +237,7 @@
 
 # ─── macOS ──────────────────────────────────────────────────────────────────
 - name: "Check pending updates: macOS"
-  hosts: macos_servers
+  hosts: macos_servers:&patch_online
   become: true
   gather_facts: true
   check_mode: false
@@ -267,7 +273,7 @@
 
 # ─── Windows ────────────────────────────────────────────────────────────────
 - name: "Check pending updates: Windows"
-  hosts: windows_servers
+  hosts: windows_servers:&patch_online
   gather_facts: true
   check_mode: false
   tasks:
@@ -424,6 +430,39 @@
       when:
         - patch_report_enabled | bool
         - host_report is defined
+
+    # A host with patch_may_be_offline that was off (offline_probe.yml): its
+    # last report is kept, marked offline with the time of this check, so the
+    # service shows "off at the last check" instead of a missed check. The next
+    # check with the host on writes a full report without these fields.
+    - name: Read the last report of the hosts that are off
+      ansible.builtin.slurp:
+        src: "{{ patch_report_dir }}/hosts/{{ inventory_hostname }}.json"
+      register: offline_last_report
+      failed_when: false
+      delegate_to: localhost
+      vars: *controller_vars
+      when:
+        - patch_report_enabled | bool
+        - "'patch_offline' in group_names"
+
+    - name: Mark them offline, keeping their last data
+      ansible.builtin.copy:
+        content: "{{ last | combine(marker) | to_nice_json }}\n"
+        dest: "{{ patch_report_dir }}/hosts/{{ inventory_hostname }}.json"
+        mode: "{{ patch_report_file_mode | default('0640') }}"
+      delegate_to: localhost
+      vars:
+        <<: *controller_vars
+        last: >-
+          {{ (offline_last_report.content | b64decode | from_json)
+             if (offline_last_report.content | default('')) else {'host': inventory_hostname, 'checked_at': None} }}
+        marker:
+          offline: true
+          offline_at: "{{ now(utc=true).strftime('%Y-%m-%dT%H:%M:%SZ') }}"
+      when:
+        - patch_report_enabled | bool
+        - "'patch_offline' in group_names"
 
     - name: Send summary email
       community.general.mail:

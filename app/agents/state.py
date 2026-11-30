@@ -64,6 +64,10 @@ class HostInfo:
     release_check_note: str = ""
     security_check_note: str = ""      # the -security simulation failed: apt list pockets used
     reboot_required: bool = False
+    # patch_may_be_offline hosts found off by the last check (offline_probe.yml):
+    # the report keeps the data of the last time the host was on.
+    offline: bool = False
+    offline_age_hours: float | None = None   # since that check
     last_patch_status: str = ""
     last_patch_at: str = ""
 
@@ -81,7 +85,18 @@ class HostInfo:
 
         if not self.report_found or self.report_age_hours is None:
             return True
+        if self.offline_expected:
+            return False
         return self.report_age_hours > get_settings().report_max_age_hours
+
+    @property
+    def offline_expected(self) -> bool:
+        """Off at a recent check, as its inventory allows: old data, but not
+        a missed check."""
+        from app.config import get_settings
+
+        return (self.offline and self.offline_age_hours is not None
+                and self.offline_age_hours <= get_settings().report_max_age_hours)
 
 
 @dataclass

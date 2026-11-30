@@ -438,7 +438,8 @@ async def test_risk_summary_fields(client, fake_llm):
 
 
 def _plays(name):
-    return yaml.safe_load((REPO / "playbooks" / name).read_text())
+    # Plays only: since 1.4.3 the playbooks start with import_playbook offline_probe.yml.
+    return [p for p in yaml.safe_load((REPO / "playbooks" / name).read_text()) if "hosts" in p]
 
 
 def _tasks(play):
