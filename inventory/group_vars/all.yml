@@ -54,6 +54,10 @@ patch_report_file_mode: "{{ lookup('ansible.builtin.env', 'PATCH_REPORT_FILE_MOD
 # one is spent the cached copy is used and the report says so.
 # patch_oval_timeout: 30
 # patch_oval_budget: 180
+
+# Failed systemd units that don't count when ISPConfig Update and Release
+# Upgrade compare before and after (tasks/failed_units.yml).
+# patch_ignored_failed_units: [console-getty.service]
 # Package CVEs with no fix yet (Canonical's CVE OVAL, 5-14 MB per release): listed
 # apart in the analysis, never in the risk score.
 # patch_ubuntu_unfixed_cves: true

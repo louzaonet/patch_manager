@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.4 (2026-12-01)
+
+### Fixes
+
+- Release Upgrade and ISPConfig Update: units in `patch_ignored_failed_units` don't count when comparing before and after. Default: `console-getty.service`, the console login of the container (`lxc console`). Upgrading Backup from 24.04 to 26.04 went well, but that unit failed on 26.04 and the playbook restored the snapshot. With `[]` in the inventory none is ignored.
+- Hosts that may be off: the connection probe took 32 s, as each SSH attempt waited for the 30 s of `ansible.cfg`. Each attempt now waits 5 s and the probe takes about 14 s.
+
 ## 1.4.3 (2026-11-30)
 
 ### New

@@ -1,6 +1,12 @@
 ---
 # Failed systemd services of the current host, as a list of unit names, in
 # failed_units_<failed_units_stage> (before or after).
+#
+# Units in patch_ignored_failed_units are left out, so their failing after an
+# upgrade does not restore the snapshot. Default: console-getty.service, the
+# console login of an LXD container (lxc console), which failed in an Ubuntu
+# 26.04 container after the upgrade from 24.04 while everything else worked.
+# Set the list in the inventory to add others ([] to ignore none).
 
 - name: "Failed units, {{ failed_units_stage }}"
   ansible.builtin.command: systemctl list-units --type=service --state=failed --plain --no-legend  # noqa: command-instead-of-module
@@ -10,4 +16,6 @@
 
 - name: "Keep them, {{ failed_units_stage }}"
   ansible.builtin.set_fact:
-    "failed_units_{{ failed_units_stage }}": "{{ failed_units_raw.stdout_lines | map('split') | map('first') | list }}"
+    "failed_units_{{ failed_units_stage }}": >-
+      {{ failed_units_raw.stdout_lines | map('split') | map('first')
+         | reject('in', patch_ignored_failed_units | default(['console-getty.service'])) | list }}

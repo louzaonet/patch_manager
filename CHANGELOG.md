@@ -1,5 +1,12 @@
 # Registro de cambios
 
+## 1.4.4 (2026-12-01)
+
+### Correcciones
+
+- Release Upgrade e ISPConfig Update: las unidades de `patch_ignored_failed_units` no cuentan al comparar antes y después. Por defecto, `console-getty.service`, el login por consola del contenedor (`lxc console`). En el salto de Backup de 24.04 a 26.04 el upgrade terminó bien, pero esa unidad falló en la 26.04 y el playbook restauró el snapshot. Con `[]` en el inventario no se ignora ninguna.
+- Hosts que pueden estar apagados: la prueba de conexión tardaba 32 s, porque cada intento de SSH esperaba los 30 s de `ansible.cfg`. Ahora cada intento espera 5 s y la prueba queda en unos 14 s.
+
 ## 1.4.3 (2026-11-30)
 
 ### Nuevo

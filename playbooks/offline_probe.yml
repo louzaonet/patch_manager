@@ -31,6 +31,10 @@
         timeout: "{{ patch_offline_probe_timeout | default(10) | int }}"
         connect_timeout: 5
         sleep: 2
+      # Without this each SSH attempt waits for the connection timeout of
+      # ansible.cfg (30 s) whatever the timeout above says.
+      vars:
+        ansible_timeout: 5
       register: offline_probe
       ignore_errors: true
       when: patch_may_be_offline | default(false) | bool
