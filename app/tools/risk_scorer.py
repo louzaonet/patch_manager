@@ -96,7 +96,8 @@ class RiskScorer:
 
         crit_score = self.CRITICALITY_SCORE.get(host.criticality, 50.0)
         if host.criticality == "high":
-            factors.append("Marked high criticality in inventory")
+            # Worded so it is not read as the risk class (1.4.5): it is 15% of the score.
+            factors.append("Inventory priority high (15% of the score; not the risk class)")
 
         backlog_score = min(host.update_count * 4.0, 100.0)
         if host.update_count > 25:

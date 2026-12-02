@@ -563,6 +563,39 @@ def capability_sections(state: AgentState) -> list[str]:
     return sections
 
 
+RISK_CLASSES = ("CRITICAL", "HIGH", "MEDIUM", "LOW")
+
+
+def _class_section(hosts: list[HostInfo]) -> str:
+    """Counts per risk class, computed here: the model miscounted them (1.4.4)."""
+    by_class: dict[str, list[str]] = {c: [] for c in RISK_CLASSES}
+    for h in hosts:
+        by_class[RiskScorer.classify(h.risk_score)].append(h.hostname)
+    counts = ", ".join(f"{c} {len(by_class[c])}" for c in RISK_CLASSES)
+    lines = [f"{c} ({len(n)}): {', '.join(n[:MAX_HOSTS_IN_PROMPT])}" for c, n in by_class.items() if n]
+    return (
+        f"RISK CLASSES ({len(hosts)} hosts: {counts}). Use these counts as they are; do not count "
+        "the hosts yourself. The class comes only from the score: CRITICAL >= 80, HIGH 60-79, "
+        "MEDIUM 40-59, LOW < 40.\n" + "\n".join(lines) + "\n"
+        "The inventory priority (factor \"Inventory priority high\") is one input of the score, not "
+        "the class: never write that a host has \"high criticality\" or is \"critical\" because of "
+        "it. A KEV with no fix yet does not raise the score, so a LOW host can have one: when that "
+        "happens, say the host is LOW because there is nothing to patch, and keep the KEV as a "
+        "point to review."
+    )
+
+
+def _findings_heading(hosts: list[HostInfo]) -> str:
+    """'Critical findings' only when something is critical: otherwise the model filled it with
+    stale data and missing CVE ids (1.4.4)."""
+    urgent = any(h.risk_score >= 60 or h.kev_cves or h.kev_unfixed_cves for h in hosts)
+    if urgent:
+        return ("critical findings (only HIGH or CRITICAL hosts and KEV CVEs), then 'Points to "
+                "watch' for anything else worth a look (stale data, hosts off, failed downloads)")
+    return ("a section titled 'Points to watch' (no host is HIGH or CRITICAL and there is no KEV: "
+            "do not write 'critical' in any heading)")
+
+
 async def generate_briefing(state: AgentState) -> dict[str, Any]:
     hosts = sorted(hosts_in_scope(state), key=lambda h: h.risk_score, reverse=True)
     cves = [
@@ -607,10 +640,20 @@ async def generate_briefing(state: AgentState) -> dict[str, Any]:
         "ids; for them an empty list is normal and NOT a data gap. On an Ubuntu host with no pending "
         "security updates an empty list is normal too.)",
         "RISK SCORE: it comes from pending security updates, KEV among the pending or Pro-only CVEs (a "
-        "KEV with no fix yet is not scored), CVSS of pending CVEs, the inventory criticality, the size "
-        "of the update backlog and pending reboots. Factors ending in "
+        "KEV with no fix yet is not scored), CVSS of pending CVEs, the inventory priority "
+        "(patch_criticality), the size of the update backlog and pending reboots. Factors ending in "
         "\"(not scored)\" are context only: never say they drive a host's risk.",
+        _class_section(hosts),
     ]
+    without_notice = sum(len(h.security_without_notice) for h in hosts)
+    if without_notice:
+        sections.append(
+            f"SECURITY UPDATES WITHOUT A NOTICE YET: {without_notice} pending security updates across "
+            "the hosts have no Ubuntu Security Notice yet. Canonical uploads the package first and "
+            "publishes the notice later, so they carry no CVE ids or CVSS. This is normal and not a "
+            "data gap: mention it once, in one line, among the points to watch; never list it as a "
+            "critical finding and never say the CVSS 'cannot be checked'."
+        )
     if any(h.release_upgrade_to for h in hosts):
         sections.append(
             "\"release_upgrade_to\" (Ubuntu hosts) is the next Ubuntu release do-release-upgrade offers "
@@ -657,6 +700,7 @@ async def generate_briefing(state: AgentState) -> dict[str, Any]:
         sections.extend(capability_sections(state))
     sections.append(f"WARNINGS: {state.warnings or 'none'}\nERRORS: {state.errors or 'none'}")
     data = "\n\n".join(sections)
+    findings_heading = _findings_heading(hosts)
 
     prompt = f"""You are a senior security engineer writing a patch briefing for an operations team.
 Be concise and concrete. Only state facts present in the data below; if data is missing or stale, say so.
@@ -670,7 +714,7 @@ SCOPE: {state.target_hosts or "all hosts"}
 
 {data}
 
-Write markdown with: a 2-3 sentence summary, critical findings (if any), recommended actions,
+Write markdown with: a 2-3 sentence summary, {findings_heading}, recommended actions,
 and a short breakdown by host group. If there are OTHER CHECKS, add one short section per check
 with what needs attention. No filler, no generic advice."""
 

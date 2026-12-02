@@ -1,5 +1,15 @@
 # Registro de cambios
 
+## 1.4.5 (2026-12-02)
+
+### Correcciones
+
+- Briefing de riesgo (IA y correo): el texto no cuadraba con la tabla. El servicio calcula ahora cuántos hosts hay en cada clase (CRITICAL, HIGH, MEDIUM, LOW) y se los pasa al modelo, que antes los contaba él y se equivocaba (18 + 3 sobre 20 hosts).
+- El factor de `patch_criticality: high` se llamaba "Marked high criticality in inventory" y el modelo lo repetía como "high criticality" en hosts LOW como Bluma y Feliz. Ahora es "Inventory priority high (15% of the score; not the risk class)" y el prompt prohíbe presentarlo como la clase de riesgo.
+- La sección "Critical findings" solo aparece si hay algún host HIGH o CRITICAL o algún CVE KEV. Si no, se llama "Points to watch". Antes el modelo la rellenaba con datos viejos y avisos sin CVE.
+- El prompt explica que un KEV sin parche no sube la puntuación. Por eso un host LOW puede tenerlo, como LaBestia con CVE-2026-3909.
+- Updates de seguridad sin aviso de Canonical todavía (el paquete sale antes que el USN, por ejemplo util-linux 2.41.3-3ubuntu2.4 en 26.04): el modelo los decía como "no CVE IDs, CVSS cannot be checked" en hallazgos críticos. Ahora recibe el total y los menciona en una línea, como algo normal.
+
 ## 1.4.4 (2026-12-01)
 
 ### Correcciones
